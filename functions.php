@@ -197,6 +197,51 @@ add_action( 'wp_enqueue_scripts', 'happyet_scripts' );
  */
 function happyet_customize_register( $wp_customize ) {
     $wp_customize->add_section(
+        'happyet_sidebar',
+        array(
+            'title'       => __( '侧边栏头像', 'happyet' ),
+            'description' => __( '设置侧边栏个人简介卡片的头像；留空时保持站点名称首字。', 'happyet' ),
+            'priority'    => 115,
+        )
+    );
+    $wp_customize->add_setting(
+        'happyet_sidebar_avatar',
+        array(
+            'default'           => '',
+            'sanitize_callback' => 'esc_url_raw',
+            'transport'         => 'refresh',
+        )
+    );
+    $wp_customize->add_control(
+        new WP_Customize_Image_Control(
+            $wp_customize,
+            'happyet_sidebar_avatar',
+            array(
+                'label'       => __( '自定义头像图片', 'happyet' ),
+                'description' => __( '上传或从媒体库选择图片；设置后优先显示。', 'happyet' ),
+                'section'     => 'happyet_sidebar',
+            )
+        )
+    );
+    $wp_customize->add_setting(
+        'happyet_sidebar_avatar_gravatar',
+        array(
+            'default'           => false,
+            'sanitize_callback' => 'happyet_sanitize_checkbox',
+            'transport'         => 'refresh',
+        )
+    );
+    $wp_customize->add_control(
+        'happyet_sidebar_avatar_gravatar',
+        array(
+            'label'       => __( '使用管理员头像', 'happyet' ),
+            'description' => __( '未设置自定义图片时，使用「设置 → 常规」管理员邮箱对应的 WordPress 头像；关闭或无法获取时显示站点名称首字。', 'happyet' ),
+            'section'     => 'happyet_sidebar',
+            'type'        => 'checkbox',
+        )
+    );
+
+    $wp_customize->add_section(
         'happyet_social',
         array(
             'title'       => __( '社交链接', 'happyet' ),
