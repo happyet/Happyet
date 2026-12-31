@@ -2,7 +2,7 @@
 Theme Name: Happyet
 Theme URI: https://lms.im/theme/wordpress-theme-happyet.html
 Description: 简洁大气、克制的个人博客主题，去除第三方前端框架依赖，使用轻量内联 SVG 图标，支持多种文章形式预览与文章内排版预设，适配 PHP 8.3。
-Version: 5.13.2
+Version: 5.13.3
 Requires at least: 6.0
 Requires PHP: 8.0
 Update URI: https://github.com/happyet/Happyet
@@ -3550,9 +3550,6 @@ body.search-open {
     font-size: .76rem;
     line-height: 1.65;
     color: var(--color-muted);
-    background-color: var(--bg-light);
-    border: 1px solid var(--border-light);
-    border-radius: 8px;
 }
 
 .comment-form .akismet_comment_form_privacy_notice {
