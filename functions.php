@@ -2304,7 +2304,7 @@ function happyet_github_latest_release() {
         'updated' => ! empty( $data['published_at'] ) ? (string) $data['published_at'] : '',
     );
 
-    set_transient( $cache_key, $info, 6 * HOUR_IN_SECONDS );
+    set_transient( $cache_key, $info, HOUR_IN_SECONDS );
     return $info;
 }
 
@@ -2362,6 +2362,15 @@ function happyet_github_theme_update( $transient ) {
     return $transient;
 }
 add_filter( 'pre_set_site_transient_update_themes', 'happyet_github_theme_update', 20 );
+
+/**
+ * 进入后台更新/主题页面时清除 Release 缓存，确保「检查更新」能拿到最新 Release
+ */
+function happyet_github_clear_release_cache_on_update_page() {
+    delete_transient( 'happyet_github_latest_release' );
+}
+add_action( 'load-update-core.php', 'happyet_github_clear_release_cache_on_update_page', 1 );
+add_action( 'load-themes.php', 'happyet_github_clear_release_cache_on_update_page', 1 );
 
 /**
  * 主题升级完成后清理 Release 缓存
