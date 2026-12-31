@@ -8,13 +8,19 @@
 get_header();
 
 $happyet_years_page_id = get_the_ID();
-$happyet_years_ids     = array_filter(
-	array_map(
-		'absint',
-		explode( ',', (string) get_post_meta( $happyet_years_page_id, '_happyet_years_posts', true ) )
-	)
-);
-$happyet_years_category = (int) get_post_meta( $happyet_years_page_id, '_happyet_years_category', true );
+$happyet_years_posts_raw = get_theme_mod( 'happyet_years_posts', null );
+$happyet_years_category  = get_theme_mod( 'happyet_years_category', null );
+
+// 兼容旧版本页面里保存过的年度图片墙设置.
+if ( null === $happyet_years_posts_raw ) {
+	$happyet_years_posts_raw = (string) get_post_meta( $happyet_years_page_id, '_happyet_years_posts', true );
+}
+if ( null === $happyet_years_category ) {
+	$happyet_years_category = (int) get_post_meta( $happyet_years_page_id, '_happyet_years_category', true );
+}
+
+$happyet_years_ids      = array_filter( array_map( 'absint', explode( ',', (string) $happyet_years_posts_raw ) ) );
+$happyet_years_category = absint( $happyet_years_category );
 
 $happyet_years_args = array(
 	'post_type'           => 'post',
@@ -114,7 +120,7 @@ krsort( $happyet_years_groups, SORT_NUMERIC );
 							<?php endforeach; ?>
 						</section>
 					<?php else : ?>
-						<p class="years-empty"><?php esc_html_e( '还没有符合条件的文章。请在页面编辑页的「年度图片墙设置」中选择分类或填写文章 ID。', 'happyet' ); ?></p>
+						<p class="years-empty"><?php esc_html_e( '还没有符合条件的文章。请在「外观 → 自定义 → 年度图片墙」中选择分类或填写文章 ID。', 'happyet' ); ?></p>
 					<?php endif; ?>
 				</article>
 			<?php endwhile; ?>

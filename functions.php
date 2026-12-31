@@ -242,6 +242,76 @@ function happyet_customize_register( $wp_customize ) {
     );
 
     $wp_customize->add_section(
+        'happyet_years',
+        array(
+            'title'       => __( '年度图片墙', 'happyet' ),
+            'description' => __( '设置「年度图片墙」页面模板展示的内容来源；仅在使用该页面模板时生效。', 'happyet' ),
+            'priority'    => 118,
+        )
+    );
+    $happyet_years_categories = get_categories(
+        array(
+            'hide_empty' => false,
+            'orderby'    => 'name',
+            'order'      => 'ASC',
+        )
+    );
+    $happyet_years_map        = array();
+    foreach ( $happyet_years_categories as $happyet_years_cat ) {
+        $happyet_years_map[ $happyet_years_cat->term_id ] = $happyet_years_cat;
+    }
+    $happyet_years_choices = array(
+        0 => __( '全部文章（不限制分类）', 'happyet' ),
+    );
+    foreach ( $happyet_years_categories as $happyet_years_cat ) {
+        $happyet_years_depth  = 0;
+        $happyet_years_parent = $happyet_years_cat->parent;
+        while ( $happyet_years_parent && isset( $happyet_years_map[ $happyet_years_parent ] ) && $happyet_years_depth < 10 ) {
+            $happyet_years_depth++;
+            $happyet_years_parent = $happyet_years_map[ $happyet_years_parent ]->parent;
+        }
+        $happyet_years_choices[ $happyet_years_cat->term_id ] = str_repeat( '— ', $happyet_years_depth ) . $happyet_years_cat->name . ' (' . number_format_i18n( $happyet_years_cat->count ) . ')';
+    }
+    $wp_customize->add_setting(
+        'happyet_years_category',
+        array(
+            'default'           => 0,
+            'sanitize_callback' => 'absint',
+            'transport'         => 'refresh',
+        )
+    );
+    $wp_customize->add_control(
+        'happyet_years_category',
+        array(
+            'label'       => __( '展示分类', 'happyet' ),
+            'description' => __( '选择后展示该分类下的文章（包含子分类）。', 'happyet' ),
+            'section'     => 'happyet_years',
+            'type'        => 'select',
+            'choices'     => $happyet_years_choices,
+        )
+    );
+    $wp_customize->add_setting(
+        'happyet_years_posts',
+        array(
+            'default'           => '',
+            'sanitize_callback' => 'happyet_sanitize_years_posts',
+            'transport'         => 'refresh',
+        )
+    );
+    $wp_customize->add_control(
+        'happyet_years_posts',
+        array(
+            'label'       => __( '指定文章 ID', 'happyet' ),
+            'description' => __( '多个 ID 用英文逗号分隔；填写后优先于分类设置，留空则按上面的分类查询。', 'happyet' ),
+            'section'     => 'happyet_years',
+            'type'        => 'text',
+            'input_attrs' => array(
+                'placeholder' => '例如 123,456',
+            ),
+        )
+    );
+
+    $wp_customize->add_section(
         'happyet_social',
         array(
             'title'       => __( '社交链接', 'happyet' ),
@@ -429,6 +499,18 @@ function happyet_sanitize_third_party_code( $value ) {
     }
 
     return wp_kses_post( $value );
+}
+
+/**
+ * 校验年度图片墙指定文章 ID（只保留正整数，英文逗号分隔）
+ *
+ * @param string $value 输入值.
+ * @return string
+ */
+function happyet_sanitize_years_posts( $value ) {
+    $ids = array_filter( array_map( 'absint', preg_split( '/[\s,，]+/', (string) $value ) ) );
+
+    return implode( ',', array_unique( $ids ) );
 }
 
 /**
@@ -2383,79 +2465,3 @@ function happyet_github_clear_release_cache( $upgrader, $options ) {
 }
 add_action( 'upgrader_process_complete', 'happyet_github_clear_release_cache', 10, 2 );
 
-/**
- * 「年度图片墙」页面模板的内容来源设置
- */
-function happyet_years_add_meta_box() {
-    add_meta_box(
-        'happyet_years_settings',
-        __( '年度图片墙设置', 'happyet' ),
-        'happyet_years_meta_box_html',
-        'page',
-        'side',
-        'default'
-    );
-}
-add_action( 'add_meta_boxes', 'happyet_years_add_meta_box' );
-
-/**
- * 输出年度图片墙设置表单
- *
- * @param WP_Post $post 当前页面.
- */
-function happyet_years_meta_box_html( $post ) {
-    $category = (int) get_post_meta( $post->ID, '_happyet_years_category', true );
-    $post_ids = (string) get_post_meta( $post->ID, '_happyet_years_posts', true );
-    wp_nonce_field( 'happyet_years_save', 'happyet_years_nonce' );
-    ?>
-    <p>
-        <label for="happyet_years_category"><strong><?php esc_html_e( '展示分类', 'happyet' ); ?></strong></label>
-    </p>
-    <?php
-    wp_dropdown_categories(
-        array(
-            'name'             => 'happyet_years_category',
-            'id'               => 'happyet_years_category',
-            'selected'         => $category,
-            'show_option_all'  => __( '全部文章（不限制分类）', 'happyet' ),
-            'hide_empty'       => false,
-            'hierarchical'     => true,
-            'orderby'          => 'name',
-            'show_count'       => true,
-            'class'            => 'widefat',
-        )
-    );
-    ?>
-    <p class="description"><?php esc_html_e( '选择后展示该分类下的文章（包含子分类）。', 'happyet' ); ?></p>
-    <p>
-        <label for="happyet_years_posts"><strong><?php esc_html_e( '指定文章 ID', 'happyet' ); ?></strong></label><br>
-        <input type="text" name="happyet_years_posts" id="happyet_years_posts" class="widefat" value="<?php echo esc_attr( $post_ids ); ?>" placeholder="例如 123,456">
-    </p>
-    <p class="description"><?php esc_html_e( '多个 ID 用英文逗号分隔；填写后优先于分类设置，留空则按上面的分类查询。仅在使用「年度图片墙」页面模板时生效。', 'happyet' ); ?></p>
-    <?php
-}
-
-/**
- * 保存年度图片墙设置
- *
- * @param int $post_id 页面 ID.
- */
-function happyet_years_save_meta_box( $post_id ) {
-    if ( ! isset( $_POST['happyet_years_nonce'] ) || ! wp_verify_nonce( sanitize_key( wp_unslash( $_POST['happyet_years_nonce'] ) ), 'happyet_years_save' ) ) {
-        return;
-    }
-    if ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) {
-        return;
-    }
-    if ( ! current_user_can( 'edit_page', $post_id ) ) {
-        return;
-    }
-
-    $category = isset( $_POST['happyet_years_category'] ) ? absint( $_POST['happyet_years_category'] ) : 0;
-    update_post_meta( $post_id, '_happyet_years_category', $category );
-
-    $raw_ids = isset( $_POST['happyet_years_posts'] ) ? sanitize_text_field( wp_unslash( $_POST['happyet_years_posts'] ) ) : '';
-    $ids     = array_filter( array_map( 'absint', preg_split( '/[\s,，]+/', $raw_ids ) ) );
-    update_post_meta( $post_id, '_happyet_years_posts', implode( ',', array_unique( $ids ) ) );
-}
-add_action( 'save_post_page', 'happyet_years_save_meta_box' );
