@@ -2,7 +2,7 @@
 Theme Name: Happyet
 Theme URI: https://lms.im/theme/wordpress-theme-happyet.html
 Description: 简洁大气、克制的个人博客主题，去除第三方前端框架依赖，使用轻量内联 SVG 图标，支持多种文章形式预览与文章内排版预设，适配 PHP 8.3。
-Version: 5.13.4
+Version: 5.14.0
 Requires at least: 6.0
 Requires PHP: 8.0
 Update URI: https://github.com/happyet/Happyet
@@ -6000,6 +6000,280 @@ html[data-theme="dark"] .work-cover-button:hover {
     }
 
     .works-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* --------------------------------------------------------------------------
+ * 年度图片墙（页面模板 tpl-years.php）
+ * -------------------------------------------------------------------------- */
+.years-wall {
+    margin-top: 2rem;
+}
+
+.years-intro {
+    margin-bottom: .5rem;
+}
+
+.years-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .35rem 1.25rem;
+    margin-bottom: 1rem;
+    font-size: .82rem;
+    line-height: 1.7;
+    color: var(--color-muted);
+}
+
+.years-summary p {
+    margin: 0;
+}
+
+.years-summary strong {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    color: var(--color-dark);
+}
+
+.years-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    padding-bottom: 1.35rem;
+    margin-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border-light);
+}
+
+.years-nav a {
+    display: inline-flex;
+    align-items: center;
+    gap: .32rem;
+    padding: .3rem .7rem;
+    font-size: .78rem;
+    line-height: 1.5;
+    color: var(--color-secondary);
+    text-decoration: none;
+    background-color: var(--bg-light);
+    border: 1px solid transparent;
+    border-radius: 999px;
+    transition: color .2s, background-color .2s, border-color .2s;
+}
+
+.years-nav a:hover {
+    color: var(--color-primary);
+    background-color: #fff;
+    border-color: rgb(255 87 69 / 25%);
+}
+
+.years-nav-count {
+    font-family: var(--font-mono);
+    font-size: .68rem;
+    color: var(--color-muted);
+}
+
+.years-nav a:hover .years-nav-count {
+    color: var(--color-primary);
+}
+
+.years-year {
+    margin-top: 2.3rem;
+    scroll-margin-top: 5.5rem;
+}
+
+.years-year:first-of-type {
+    margin-top: 0;
+}
+
+.years-year-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-bottom: .55rem;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid var(--border-light);
+}
+
+.years-year-title {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+    margin: 0;
+    font-size: 1.3rem;
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: .03em;
+    color: var(--color-dark);
+}
+
+.years-year-title::before {
+    content: "";
+    flex: none;
+    width: 3px;
+    height: 1em;
+    background-color: var(--color-primary);
+    border-radius: 2px;
+}
+
+.years-year-count {
+    font-family: var(--font-mono);
+    font-size: .72rem;
+    color: var(--color-muted);
+}
+
+.years-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.25rem .95rem;
+}
+
+.year-card {
+    display: block;
+    min-width: 0;
+    color: inherit;
+    text-decoration: none;
+}
+
+.year-card:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 4px;
+    border-radius: 12px;
+}
+
+.year-card-media {
+    position: relative;
+    display: block;
+    width: 100%;
+    overflow: hidden;
+    aspect-ratio: 4 / 3;
+    background-color: var(--bg-light);
+    border: 1px solid var(--border-light);
+    border-radius: 12px;
+    transition: border-color .25s, box-shadow .25s;
+}
+
+.year-card-media img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform .5s ease;
+}
+
+.year-card:hover .year-card-media {
+    border-color: rgb(255 87 69 / 35%);
+    box-shadow: 0 14px 28px -18px rgb(255 87 69 / 40%);
+}
+
+.year-card:hover .year-card-media img {
+    transform: scale(1.04);
+}
+
+.year-card-media.is-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #cbbcb8;
+    font-size: 2rem;
+    background: linear-gradient(145deg, #fff8f6 0%, #f4efec 100%);
+}
+
+.year-card-placeholder {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.year-card-body {
+    padding: .65rem .1rem 0;
+}
+
+.year-card-title {
+    display: -webkit-box;
+    margin: 0;
+    overflow: hidden;
+    font-size: .92rem;
+    font-weight: 500;
+    line-height: 1.55;
+    color: var(--color-dark);
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    transition: color .2s;
+}
+
+.year-card:hover .year-card-title {
+    color: var(--color-primary);
+}
+
+.year-card-date {
+    display: block;
+    margin-top: .28rem;
+    font-family: var(--font-mono);
+    font-size: .68rem;
+    line-height: 1.5;
+    color: var(--color-muted);
+}
+
+.years-empty {
+    margin: 1.5rem 0 0;
+    padding: 1.2rem 0;
+    font-size: .88rem;
+    color: var(--color-muted);
+}
+
+html[data-theme="dark"] .years-nav a {
+    color: #cfc6c2;
+    background-color: #242125;
+}
+
+html[data-theme="dark"] .years-nav a:hover {
+    color: var(--color-primary);
+    background-color: #2d2224;
+    border-color: #5b3b39;
+}
+
+html[data-theme="dark"] .year-card-media {
+    background-color: #242125;
+    border-color: #302b31;
+}
+
+html[data-theme="dark"] .year-card:hover .year-card-media {
+    border-color: #5b3c39;
+    box-shadow: 0 16px 30px -18px rgb(0 0 0 / 55%);
+}
+
+html[data-theme="dark"] .year-card-media.is-placeholder {
+    color: #5e5558;
+    background: linear-gradient(145deg, #252125, #201d20);
+}
+
+@media (max-width: 767.98px) {
+    .years-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1.05rem .75rem;
+    }
+
+    .years-year {
+        margin-top: 1.9rem;
+        scroll-margin-top: 4.5rem;
+    }
+
+    .years-year-title {
+        font-size: 1.15rem;
+    }
+
+    .year-card-title {
+        font-size: .85rem;
+    }
+
+    .year-card-media {
+        border-radius: 10px;
+    }
+}
+
+@media (max-width: 380px) {
+    .years-grid {
         grid-template-columns: 1fr;
     }
 }
