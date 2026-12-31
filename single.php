@@ -1,70 +1,110 @@
 <?php
-    get_header();
-    $content_class = 'col-lg-8';
-    if ( ! is_active_sidebar( 'sidebar-1' ) ) $content_class = 'col-lg-12';
+/**
+ * 单篇文章模板
+ *
+ * @package Happyet
+ */
+
+get_header();
 ?>
-<div id="content" class="<?php echo $content_class; ?>">
-    <?php if (have_posts()) : while (have_posts()) : the_post(); ?>
-        <div class="post singlepost my-4 pb-4">
-            <h2 class="title line-title pt-2 mb-2"><?php the_title(); ?></h2>
-            <ul class="list-inline post-meta small">
-                        <li class="list-inline-item me-3">
-                            <?php the_time('Y-m-d') ?>
-                        </li>
-                        <li class="list-inline-item me-3">
-                            <?php the_category(', ') ?>
-                        </li>
-                        <li class="list-inline-item me-3"><i class="iconfont icon-browse"></i>
-                            <?php lmsim_theme_views(); ?>
-                        </li>
-                        <li class="float-end">
-                            <?php comments_popup_link('<i class="iconfont icon-chat"></i> 0', '<i class="iconfont icon-chat"></i> 1', '<i class="iconfont icon-chat"></i> %', '', '<i class="iconfont icon-chat"></i> 评论已关闭'); ?>
-                        </li>
-                    </ul>
-            <div class="entry py-3">
-                <?php 
-                    the_content();
-                    wp_link_pages( array(
-                        'before'      => '<div class="page-links">',
-                        'after'       => '</div>',
-                        'link_before' => '<span>',
-                        'link_after'  => '</span>',
-                        'pagelink'    => '<span class="screen-reader-text">' . __( 'Page', 'lmsim' ) . ' </span>%',
-                        'separator'   => '<span class="screen-reader-text">, </span>',
-                    ) );
-                ?>
-            </div>
-            <div class="post-footer">
-                <?php the_tags('<div class="tags my-3"><i class="iconfont icon-attachment"></i><span>', '</span><span>', '</span></div>'); ?> 
-                <div class="about-author text-center p-3 bg-light">
-                    <?php echo get_avatar( get_the_author_meta( 'user_email' ), 80 ); ?>
-                    <a class="author-link d-block my-1" href="<?php echo esc_url( get_author_posts_url( get_the_author_meta( 'ID' ) ) ); ?>" rel="author"><strong><?php the_author(); ?></strong></a>
-                    <span class="d-block"><?php the_author_meta( 'description' ); ?></span>
-                </div>
-            </div>
-        </div>
-        <nav>
-            <ul class="page my-4 d-flex">
-                <li class="previous text-start">
-                    <?php previous_post_link('%link') ?>
-                </li>
-                <li class="next text-end">
-                    <?php next_post_link('%link') ?>
-                </li>
-            </ul>
-        </nav>
-        <?php if ( comments_open() || get_comments_number() ) comments_template(); ?>
-    <?php endwhile; else: ?>
-        <div class="post error-404 not-found">
-            <h2 class="title"><?php _e( 'Oops! That page can&rsquo;t be found.', 'lmsim' ); ?></h2>
-            <div class="entry">
-                <p>
-                    <?php _e( 'It seems we can&rsquo;t find what you&rsquo;re looking for. Perhaps searching can help.', 'lmsim' ); ?>
-                </p>
-                <?php get_search_form(); ?>
-            </div>
-        </div>
-    <?php endif; ?>
+<div class="content-layout <?php echo is_active_sidebar( 'sidebar-1' ) ? 'has-sidebar' : 'no-sidebar'; ?>">
+	<div id="content">
+		<?php if ( have_posts() ) : ?>
+			<?php
+			while ( have_posts() ) :
+				the_post();
+				?>
+				<article id="post-<?php the_ID(); ?>" <?php post_class( 'post singlepost' ); ?>>
+					<h1 class="title line-title"><?php the_title(); ?></h1>
+					<?php happyet_post_meta( array( 'show_format' => true ) ); ?>
+					<div class="entry">
+						<?php
+						the_content();
+						wp_link_pages(
+							array(
+								'before'      => '<div class="page-links">',
+								'after'       => '</div>',
+								'link_before' => '<span>',
+								'link_after'  => '</span>',
+								'pagelink'    => '<span class="screen-reader-text">' . esc_html__( '第', 'happyet' ) . ' </span>%',
+								'separator'   => '<span class="screen-reader-text">, </span>',
+							)
+						);
+						?>
+					</div>
+					<div class="post-footer">
+						<?php if ( has_tag() ) : ?>
+							<div class="post-tags">
+								<div class="tag-list">
+									<?php foreach ( get_the_tags() as $happyet_tag ) : ?>
+										<a href="<?php echo esc_url( get_tag_link( $happyet_tag->term_id ) ); ?>" rel="tag"><span class="tag-hash" aria-hidden="true">#</span><?php echo esc_html( $happyet_tag->name ); ?></a>
+									<?php endforeach; ?>
+								</div>
+							</div>
+						<?php endif; ?>
+						<?php
+						$happyet_author_id     = (int) get_the_author_meta( 'ID' );
+						$happyet_author_name   = get_the_author();
+						$happyet_author_desc   = get_the_author_meta( 'description' );
+						$happyet_author_url    = $happyet_author_id ? get_author_posts_url( $happyet_author_id ) : home_url( '/' );
+						$happyet_author_avatar = $happyet_author_id ? get_avatar( $happyet_author_id, 80 ) : get_avatar( get_option( 'admin_email' ), 80 );
+						if ( ! $happyet_author_id || '' === trim( (string) $happyet_author_name ) ) {
+							$happyet_author_name   = get_bloginfo( 'name' );
+							$happyet_author_desc   = get_bloginfo( 'description' );
+							$happyet_author_url    = home_url( '/' );
+							$happyet_author_avatar = get_avatar( get_option( 'admin_email' ), 80 );
+						}
+						?>
+						<div class="about-author">
+							<?php echo $happyet_author_avatar; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- WordPress 生成的头像 HTML. ?>
+							<div class="author-info">
+								<a class="author-link" href="<?php echo esc_url( $happyet_author_url ); ?>" rel="author"><strong><?php echo esc_html( $happyet_author_name ); ?></strong></a>
+								<?php if ( $happyet_author_desc ) : ?>
+									<span class="author-description"><?php echo wp_kses_post( $happyet_author_desc ); ?></span>
+								<?php endif; ?>
+							</div>
+						</div>
+					</div>
+				</article>
+				<?php
+				$happyet_prev = get_previous_post();
+				$happyet_next = get_next_post();
+				if ( $happyet_prev || $happyet_next ) :
+					?>
+					<nav class="post-navigation" aria-label="<?php esc_attr_e( '文章导航', 'happyet' ); ?>">
+						<div class="post-nav-grid">
+							<?php if ( $happyet_prev ) : ?>
+								<a class="post-nav-item post-nav-prev" href="<?php echo esc_url( get_permalink( $happyet_prev ) ); ?>">
+									<span class="post-nav-label">
+										<svg class="post-nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg>
+										<?php esc_html_e( '上一篇', 'happyet' ); ?>
+									</span>
+									<span class="post-nav-title"><?php echo esc_html( get_the_title( $happyet_prev ) ); ?></span>
+								</a>
+							<?php endif; ?>
+							<?php if ( $happyet_next ) : ?>
+								<a class="post-nav-item post-nav-next" href="<?php echo esc_url( get_permalink( $happyet_next ) ); ?>">
+									<span class="post-nav-label">
+										<?php esc_html_e( '下一篇', 'happyet' ); ?>
+										<svg class="post-nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg>
+									</span>
+									<span class="post-nav-title"><?php echo esc_html( get_the_title( $happyet_next ) ); ?></span>
+								</a>
+							<?php endif; ?>
+						</div>
+					</nav>
+				<?php endif; ?>
+				<?php
+				if ( comments_open() || get_comments_number() ) {
+					comments_template();
+				}
+				?>
+			<?php endwhile; ?>
+		<?php else : ?>
+			<?php get_template_part( 'template-parts/content', 'none' ); ?>
+		<?php endif; ?>
+	</div>
+	<?php get_sidebar(); ?>
 </div>
-<?php get_sidebar(); ?>
-<?php get_footer(); ?>
+<?php
+get_footer();

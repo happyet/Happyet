@@ -1,71 +1,108 @@
 <!DOCTYPE html>
-<html dir="ltr" <?php language_attributes(); ?>>
+<html <?php language_attributes(); ?>>
 <head>
-	<meta charset="<?php bloginfo('charset'); ?>">
-	<meta name = "viewport" content ="initial-scale=1.0,user-scalable=no">
+	<meta charset="<?php bloginfo( 'charset' ); ?>">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="theme-color" content="#ffffff">
+	<script>
+		(function () {
+			var root = document.documentElement;
+			var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+			root.setAttribute('data-theme', prefersDark ? 'dark' : 'light');
+			var themeColor = document.querySelector('meta[name="theme-color"]');
+			if (themeColor) {
+				themeColor.setAttribute('content', prefersDark ? '#1c1a1d' : '#ffffff');
+			}
+			try {
+				localStorage.removeItem('happyet-theme');
+			} catch (e) {}
+		}());
+	</script>
 	<?php wp_head(); ?>
 </head>
 <body <?php body_class(); ?>>
-<div class="container">
-	<div class="row justify-content-md-center">
-		<div class="col-md-10">
-			<div class="wrapper">
-				<header id="header">
-					<nav class="navbar navbar-expand-lg navbar-light">
-					  	<div class="container-fluid">
-					      	<div class="navbar-brand">
-					      		<h1 class="fs-3"><a href="<?php echo esc_url( home_url() ); ?>/" title="<?php bloginfo('description'); ?>"><?php bloginfo('name'); ?></a></h1>
-					      		<p class="fs-6 mb-0"><?php bloginfo('description'); ?></p>
-							</div>
-							<button class="navbar-toggler ms-auto me-3" type="button" data-bs-toggle="collapse" data-bs-target="#main-menu" aria-controls="main-menu" aria-expanded="false" aria-label="Toggle navigation">
-								<i class="iconfont icon-menu"></i>
-    						</button>
+<?php wp_body_open(); ?>
+<a class="skip-link screen-reader-text" href="#content"><?php esc_html_e( '跳到正文', 'happyet' ); ?></a>
+<div class="wrapper">
+	<header id="header" class="site-header">
+		<div class="header-masthead">
+			<div class="site-branding">
+				<?php if ( is_front_page() && is_home() ) : ?>
+					<h1 class="site-title"><a href="<?php echo esc_url( home_url( '/' ) ); ?>" rel="home"><?php bloginfo( 'name' ); ?></a></h1>
+				<?php else : ?>
+					<p class="site-title"><a href="<?php echo esc_url( home_url( '/' ) ); ?>" rel="home"><?php bloginfo( 'name' ); ?></a></p>
+				<?php endif; ?>
+				<?php
+				$happyet_description = get_bloginfo( 'description', 'display' );
+				if ( $happyet_description ) :
+					?>
+					<p class="site-description"><?php echo esc_html( $happyet_description ); ?></p>
+				<?php endif; ?>
+			</div>
 
-					    	<div class="collapse navbar-collapse" id="main-menu">
-								<?php 
-									if(has_nav_menu('topbar')){
-										wp_nav_menu( array(
-											'menu'              => '',
-											'theme_location'    => 'topbar',
-											'depth'             => 0,
-											'container'         => '',
-											'container_class'   => '',
-											'fallback_cb'     	=> false,
-											'menu_class'        => 'nav navbar-nav ms-lg-auto',
-											'items_wrap'     => '<ul class="%2$s">%3$s</ul>',
-											'walker'            => new lmsim_Bootstrap_Menu()
-										)  );
-									}
-								?>
-					    	</div>
+			<div class="header-actions">
+				<?php if ( has_nav_menu( 'topbar' ) ) : ?>
+					<button type="button" class="header-btn nav-toggle" id="nav-toggle" aria-controls="site-nav" aria-expanded="false" aria-label="<?php esc_attr_e( '打开导航', 'happyet' ); ?>">
+						<?php echo happyet_icon( 'menu' ); ?>
+					</button>
+				<?php endif; ?>
+				<button type="button" class="header-btn search-toggle" id="search-toggle" aria-controls="header-search" aria-expanded="false" aria-label="<?php esc_attr_e( '打开搜索', 'happyet' ); ?>">
+					<?php echo happyet_icon( 'search' ); ?>
+				</button>
+			</div>
+		</div>
 
-							<button class="navbar-toggler d-block search-btn" type="button"  data-bs-toggle="offcanvas" data-bs-target="#header-search" aria-controls="header-search">
-								<i class="iconfont icon-search"></i>
-    						</button>
-
-					  	</div>
-					</nav>
-					<div class="offcanvas offcanvas-top" tabindex="-1" id="header-search" aria-labelledby="offcanvasTopLabel">
-					<div class="row justify-content-md-center">
-						<div class="col-md-6">
-						<div class="offcanvas-header">
-							<h5 class="mt-4">搜一搜</h5>
-							<button type="button" class="btn-close text-reset" data-bs-dismiss="offcanvas" aria-label="Close"></button>
-						</div>
-						<div class="offcanvas-body">
-							<form method="get" id="searchform" class="form-inline ms-lg-auto mb-3" action="<?php echo esc_url( home_url() ); ?>/">
-								<div class="form-group">
-									<div class="input-group">
-										<input class="form-control" type="text" value="<?php the_search_query(); ?>" name="s" id="s" placeholder="Search Blog"/>
-										<button type="submit" class="submit input-group-text"><i class="iconfont icon-search"></i></button>
-								</div>
-								</div>
-							</form>
-							<?php wp_tag_cloud('order=DESC&orderby=count&smallest=14&largest=14&unit=px&number=10');?>
-						</div>
+		<div class="header-search" id="header-search" hidden>
+			<div class="header-search-inner" role="dialog" aria-modal="true" aria-labelledby="header-search-title">
+				<div class="header-search-head">
+					<h2 id="header-search-title"><?php esc_html_e( '搜索', 'happyet' ); ?></h2>
+					<button type="button" class="search-close" id="search-close" aria-label="<?php esc_attr_e( '关闭搜索', 'happyet' ); ?>">
+						<?php echo happyet_icon( 'close' ); ?>
+					</button>
+				</div>
+				<form role="search" method="get" id="header-searchform" class="header-search-form search-form" action="<?php echo esc_url( home_url( '/' ) ); ?>">
+					<?php echo happyet_icon( 'search', 'search-form-icon' ); ?>
+					<label class="screen-reader-text" for="header-s"><?php esc_html_e( '搜索：', 'happyet' ); ?></label>
+					<input class="search-field" type="search" name="s" id="header-s" value="<?php echo esc_attr( get_search_query() ); ?>" placeholder="<?php esc_attr_e( '输入关键词，按回车搜索…', 'happyet' ); ?>">
+					<button type="submit" class="search-submit" aria-label="<?php esc_attr_e( '搜索', 'happyet' ); ?>"><?php esc_html_e( '搜索', 'happyet' ); ?></button>
+				</form>
+				<?php
+				$happyet_tags = wp_tag_cloud(
+					array(
+						'orderby'  => 'count',
+						'order'    => 'DESC',
+						'smallest' => 14,
+						'largest'  => 14,
+						'unit'     => 'px',
+						'number'   => 10,
+						'echo'     => false,
+					)
+				);
+				if ( $happyet_tags ) :
+					?>
+					<div class="search-tags-row">
+						<span class="search-tags-label"><?php esc_html_e( '热门', 'happyet' ); ?></span>
+						<div class="search-tags"><?php echo $happyet_tags; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- WordPress 生成的标签云 HTML. ?></div>
 					</div>
-								</div></div>
-				</header>
-				<main class="main">
-					<div class="container-fluid">
-						<div class="row gx-5">
+				<?php endif; ?>
+			</div>
+		</div>
+	</header>
+	<?php if ( has_nav_menu( 'topbar' ) ) : ?>
+		<div class="header-nav-bar">
+			<nav id="site-nav" class="site-nav" aria-label="<?php esc_attr_e( '主菜单', 'happyet' ); ?>">
+				<?php
+				wp_nav_menu(
+					array(
+						'theme_location' => 'topbar',
+						'container'      => false,
+						'depth'          => 2,
+						'fallback_cb'    => false,
+						'menu_class'     => 'nav-menu',
+					)
+				);
+				?>
+			</nav>
+		</div>
+	<?php endif; ?>
+	<main id="main" class="site-main">
