@@ -1,0 +1,40 @@
+name: Release Theme
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify version matches tag
+        run: |
+          VERSION=$(grep '^Version:' style.css | sed 's/Version: *//' | tr -d '\r')
+          test "v$VERSION" = "${GITHUB_REF_NAME}" || {
+            echo "style.css Version $VERSION does not match tag ${GITHUB_REF_NAME}"
+            exit 1
+          }
+
+      - name: Build theme zip
+        run: |
+          BUILD_DIR="$RUNNER_TEMP/theme-build"
+          mkdir -p "$BUILD_DIR/Happyet"
+          rsync -a --exclude='.git' --exclude='.github' ./ "$BUILD_DIR/Happyet/"
+          cd "$BUILD_DIR"
+          zip -rq "$GITHUB_WORKSPACE/Happyet-${GITHUB_REF_NAME#v}.zip" Happyet
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" \
+            "Happyet-${GITHUB_REF_NAME#v}.zip" \
+            --title "Happyet ${GITHUB_REF_NAME#v}" \
+            --generate-notes
