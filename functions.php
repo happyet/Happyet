@@ -2184,3 +2184,147 @@ function happyet_work_admin_column_content( $column, $post_id ) {
     }
 }
 add_action( 'manage_happyet_work_posts_custom_column', 'happyet_work_admin_column_content', 10, 2 );
+
+/**
+ * 通过 GitHub Releases 检查主题更新
+ */
+function happyet_github_latest_release() {
+    $cache_key = 'happyet_github_latest_release';
+    $cached    = get_transient( $cache_key );
+
+    if ( false !== $cached ) {
+        return ( is_array( $cached ) && ! empty( $cached['version'] ) && ! empty( $cached['package'] ) ) ? $cached : false;
+    }
+
+    $response = wp_remote_get(
+        'https://api.github.com/repos/happyet/Happyet/releases/latest',
+        array(
+            'timeout' => 10,
+            'headers' => array(
+                'Accept'     => 'application/vnd.github+json',
+                'User-Agent' => 'Happyet-Theme-Updater/1.0',
+            ),
+        )
+    );
+
+    if ( is_wp_error( $response ) || 200 !== wp_remote_retrieve_response_code( $response ) ) {
+        set_transient( $cache_key, array(), 30 * MINUTE_IN_SECONDS );
+        return false;
+    }
+
+    $data = json_decode( wp_remote_retrieve_body( $response ), true );
+    if ( ! is_array( $data ) || empty( $data['tag_name'] ) || empty( $data['assets'] ) || ! is_array( $data['assets'] ) ) {
+        set_transient( $cache_key, array(), 30 * MINUTE_IN_SECONDS );
+        return false;
+    }
+
+    $version = ltrim( (string) $data['tag_name'], 'vV' );
+    if ( ! preg_match( '/^[0-9]+(?:\.[0-9]+)*(?:[-.+][0-9A-Za-z.-]+)?$/', $version ) ) {
+        set_transient( $cache_key, array(), 30 * MINUTE_IN_SECONDS );
+        return false;
+    }
+
+    $package  = '';
+    $fallback = '';
+    foreach ( $data['assets'] as $asset ) {
+        if ( empty( $asset['name'] ) || empty( $asset['browser_download_url'] ) ) {
+            continue;
+        }
+        $name = (string) $asset['name'];
+        if ( '.zip' !== strtolower( substr( $name, -4 ) ) || 0 !== strpos( $name, 'Happyet-' ) ) {
+            continue;
+        }
+        if ( 'Happyet-' . $version . '.zip' === $name ) {
+            $package = (string) $asset['browser_download_url'];
+            break;
+        }
+        if ( '' === $fallback ) {
+            $fallback = (string) $asset['browser_download_url'];
+        }
+    }
+    if ( '' === $package ) {
+        $package = $fallback;
+    }
+
+    $package = '' !== $package ? esc_url_raw( $package, array( 'https' ) ) : '';
+    if ( '' === $package ) {
+        set_transient( $cache_key, array(), 30 * MINUTE_IN_SECONDS );
+        return false;
+    }
+
+    $info = array(
+        'version' => $version,
+        'package' => $package,
+        'url'     => ! empty( $data['html_url'] ) ? esc_url_raw( (string) $data['html_url'], array( 'https' ) ) : 'https://github.com/happyet/Happyet/releases',
+        'updated' => ! empty( $data['published_at'] ) ? (string) $data['published_at'] : '',
+    );
+
+    set_transient( $cache_key, $info, 6 * HOUR_IN_SECONDS );
+    return $info;
+}
+
+/**
+ * 把 GitHub 最新 Release 注入 WordPress 主题更新提示
+ *
+ * @param object $transient update_themes 临时数据。
+ * @return object
+ */
+function happyet_github_theme_update( $transient ) {
+    if ( ! is_object( $transient ) || empty( $transient->checked ) || ! is_array( $transient->checked ) ) {
+        return $transient;
+    }
+
+    $slug  = get_template();
+    $theme = wp_get_theme( $slug );
+    $current_version = $theme->get( 'Version' );
+    if ( empty( $slug ) || empty( $current_version ) ) {
+        return $transient;
+    }
+
+    $release = happyet_github_latest_release();
+    if ( ! $release ) {
+        return $transient;
+    }
+
+    if ( ! isset( $transient->response ) || ! is_array( $transient->response ) ) {
+        $transient->response = array();
+    }
+    if ( ! isset( $transient->no_update ) || ! is_array( $transient->no_update ) ) {
+        $transient->no_update = array();
+    }
+
+    if ( version_compare( $release['version'], $current_version, '>' ) ) {
+        $transient->response[ $slug ] = array(
+            'theme'        => $slug,
+            'new_version'  => $release['version'],
+            'url'          => $release['url'],
+            'package'      => $release['package'],
+            'requires'     => $theme->get( 'RequiresWP' ),
+            'requires_php' => $theme->get( 'RequiresPHP' ),
+            'last_updated' => ! empty( $release['updated'] ) ? gmdate( 'Y-m-d H:i:s', strtotime( $release['updated'] ) ) : '',
+        );
+        unset( $transient->no_update[ $slug ] );
+    } else {
+        unset( $transient->response[ $slug ] );
+        $transient->no_update[ $slug ] = array(
+            'theme'       => $slug,
+            'new_version' => $current_version,
+            'url'         => $theme->get( 'ThemeURI' ),
+            'package'     => '',
+        );
+    }
+
+    return $transient;
+}
+add_filter( 'pre_set_site_transient_update_themes', 'happyet_github_theme_update', 20 );
+
+/**
+ * 主题升级完成后清理 Release 缓存
+ */
+function happyet_github_clear_release_cache( $upgrader, $options ) {
+    if ( empty( $options['type'] ) || 'theme' !== $options['type'] ) {
+        return;
+    }
+    delete_transient( 'happyet_github_latest_release' );
+}
+add_action( 'upgrader_process_complete', 'happyet_github_clear_release_cache', 10, 2 );
