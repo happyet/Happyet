@@ -123,12 +123,6 @@ if ( $happyet_records ) {
 				<article id="post-<?php the_ID(); ?>" <?php post_class( 'post singlepost records-page' ); ?>>
 					<h1 class="title line-title"><?php the_title(); ?></h1>
 
-					<?php if ( trim( get_the_content() ) ) : ?>
-						<div class="entry records-intro">
-							<?php the_content(); ?>
-						</div>
-					<?php endif; ?>
-
 					<?php if ( $happyet_records ) : ?>
 						<nav class="records-nav" aria-label="<?php esc_attr_e( '记录类型', 'happyet' ); ?>">
 							<button type="button" class="records-filter-btn is-active" data-record-filter="all" aria-pressed="true">
@@ -142,7 +136,15 @@ if ( $happyet_records ) {
 								<?php endif; ?>
 							<?php endforeach; ?>
 						</nav>
+					<?php endif; ?>
 
+					<?php if ( trim( get_the_content() ) ) : ?>
+						<div class="entry records-intro">
+							<?php the_content(); ?>
+						</div>
+					<?php endif; ?>
+
+					<?php if ( $happyet_records ) : ?>
 						<div class="records-timeline">
 							<?php foreach ( $happyet_record_groups as $happyet_month_key => $happyet_group ) : ?>
 								<section class="records-month" data-month="<?php echo esc_attr( $happyet_group['year'] . '-' . $happyet_group['month'] ); ?>">

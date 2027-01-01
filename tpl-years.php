@@ -92,8 +92,10 @@ if ( $happyet_years_ids ) {
 	$happyet_years_args['cat'] = $happyet_years_category;
 }
 
-$happyet_years_posts  = get_posts( $happyet_years_args );
-$happyet_years_groups = array();
+$happyet_years_posts        = get_posts( $happyet_years_args );
+$happyet_years_groups       = array();
+$happyet_years_post_images  = array();
+$happyet_years_post_counts  = array();
 
 foreach ( $happyet_years_posts as $happyet_years_item ) {
 	$happyet_years_year = get_the_date( 'Y', $happyet_years_item );
@@ -101,6 +103,14 @@ foreach ( $happyet_years_posts as $happyet_years_item ) {
 		$happyet_years_groups[ $happyet_years_year ] = array();
 	}
 	$happyet_years_groups[ $happyet_years_year ][] = $happyet_years_item;
+
+	$happyet_years_content_images = happyet_get_content_images( $happyet_years_item, 0, false );
+	$happyet_years_item_image     = has_post_thumbnail( $happyet_years_item ) ? get_the_post_thumbnail_url( $happyet_years_item, 'large' ) : '';
+	if ( ! $happyet_years_item_image && ! empty( $happyet_years_content_images ) ) {
+		$happyet_years_item_image = $happyet_years_content_images[0];
+	}
+	$happyet_years_post_images[ $happyet_years_item->ID ] = $happyet_years_item_image;
+	$happyet_years_post_counts[ $happyet_years_item->ID ] = count( $happyet_years_content_images );
 }
 krsort( $happyet_years_groups, SORT_NUMERIC );
 ?>
@@ -154,14 +164,17 @@ krsort( $happyet_years_groups, SORT_NUMERIC );
 											if ( '' === trim( $happyet_years_title ) ) {
 												$happyet_years_title = __( '未命名文章', 'happyet' );
 											}
-											$happyet_years_images = happyet_get_content_images( $happyet_years_item, 1, true );
-											$happyet_years_image  = ! empty( $happyet_years_images ) ? $happyet_years_images[0] : '';
+											$happyet_years_image  = isset( $happyet_years_post_images[ $happyet_years_item->ID ] ) ? $happyet_years_post_images[ $happyet_years_item->ID ] : '';
+											$happyet_years_count  = isset( $happyet_years_post_counts[ $happyet_years_item->ID ] ) ? $happyet_years_post_counts[ $happyet_years_item->ID ] : 0;
 											$happyet_years_size   = $happyet_years_image ? happyet_years_get_image_size( $happyet_years_image, $happyet_years_item ) : null;
 											?>
 											<a class="year-card" href="<?php echo esc_url( get_permalink( $happyet_years_item ) ); ?>">
 												<div class="year-card-media<?php echo $happyet_years_image ? ( $happyet_years_size ? '' : ' no-size' ) : ' is-placeholder'; ?>">
 													<?php if ( $happyet_years_image ) : ?>
 														<img src="<?php echo esc_url( $happyet_years_image ); ?>"<?php echo $happyet_years_size ? ' width="' . esc_attr( $happyet_years_size[0] ) . '" height="' . esc_attr( $happyet_years_size[1] ) . '"' : ''; ?> alt="<?php echo esc_attr( $happyet_years_title ); ?>" loading="lazy" decoding="async">
+														<?php if ( $happyet_years_count > 1 ) : ?>
+															<span class="year-card-count"><?php echo esc_html( number_format_i18n( $happyet_years_count ) ); ?> 张</span>
+														<?php endif; ?>
 													<?php endif; ?>
 													<span class="year-card-placeholder" aria-hidden="true"><?php echo happyet_icon( 'picture' ); ?></span>
 													<div class="year-card-body">

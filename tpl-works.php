@@ -79,12 +79,6 @@ $happyet_work_groups = $happyet_ordered_groups;
 				<article id="post-<?php the_ID(); ?>" <?php post_class( 'post singlepost works-page' ); ?>>
 					<h1 class="title line-title"><?php the_title(); ?></h1>
 
-					<?php if ( trim( get_the_content() ) ) : ?>
-						<div class="entry works-intro">
-							<?php the_content(); ?>
-						</div>
-					<?php endif; ?>
-
 					<?php if ( $happyet_works ) : ?>
 						<nav class="works-nav" aria-label="<?php esc_attr_e( '作品类型导航', 'happyet' ); ?>">
 							<a class="is-active" href="#works-all"><?php esc_html_e( '全部', 'happyet' ); ?><span class="works-nav-count"><?php echo esc_html( number_format_i18n( count( $happyet_works ) ) ); ?></span></a>
@@ -95,7 +89,15 @@ $happyet_work_groups = $happyet_ordered_groups;
 								</a>
 							<?php endforeach; ?>
 						</nav>
+					<?php endif; ?>
 
+					<?php if ( trim( get_the_content() ) ) : ?>
+						<div class="entry works-intro">
+							<?php the_content(); ?>
+						</div>
+					<?php endif; ?>
+
+					<?php if ( $happyet_works ) : ?>
 						<div class="works-sections" id="works-all">
 							<?php foreach ( $happyet_work_groups as $happyet_group ) : ?>
 								<section class="works-section" id="works-<?php echo esc_attr( $happyet_group['slug'] ); ?>">

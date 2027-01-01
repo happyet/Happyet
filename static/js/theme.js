@@ -352,45 +352,24 @@
 
     var worksNavLinks = document.querySelectorAll('.works-nav a');
     if (worksNavLinks.length) {
-        var setWorksNavActive = function (activeLink) {
-            Array.prototype.forEach.call(worksNavLinks, function (link) {
-                link.classList.toggle('is-active', link === activeLink);
-            });
-        };
+        var worksSections = document.querySelectorAll('.works-section');
         Array.prototype.forEach.call(worksNavLinks, function (link) {
-            link.addEventListener('click', function () {
-                setWorksNavActive(link);
+            link.addEventListener('click', function (event) {
+                if (!worksSections.length) {
+                    return;
+                }
+                event.preventDefault();
+                var href = link.getAttribute('href') || '';
+                var filter = href === '#works-all' ? 'all' : href.replace(/^#works-/, '');
+                Array.prototype.forEach.call(worksNavLinks, function (item) {
+                    item.classList.toggle('is-active', item === link);
+                });
+                Array.prototype.forEach.call(worksSections, function (section) {
+                    var match = filter === 'all' || section.id === 'works-' + filter;
+                    section.classList.toggle('is-hidden', !match);
+                });
             });
         });
-
-        var worksSections = document.querySelectorAll('.works-section');
-        if (worksSections.length) {
-            var updateWorksNavOnScroll = function () {
-                var activeLink = worksNavLinks[0];
-                if (window.scrollY > 160) {
-                    Array.prototype.forEach.call(worksSections, function (section) {
-                        if (section.getBoundingClientRect().top <= 170) {
-                            Array.prototype.forEach.call(worksNavLinks, function (link) {
-                                if (link.getAttribute('href') === '#' + section.id) {
-                                    activeLink = link;
-                                }
-                            });
-                        }
-                    });
-                }
-                setWorksNavActive(activeLink);
-            };
-            var worksScrollTicking = false;
-            window.addEventListener('scroll', function () {
-                if (!worksScrollTicking) {
-                    window.requestAnimationFrame(function () {
-                        updateWorksNavOnScroll();
-                        worksScrollTicking = false;
-                    });
-                    worksScrollTicking = true;
-                }
-            }, { passive: true });
-        }
     }
 
     var lightbox = document.getElementById('work-lightbox');

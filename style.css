@@ -2,7 +2,7 @@
 Theme Name: Happyet
 Theme URI: https://lms.im/theme/wordpress-theme-happyet.html
 Description: 简洁大气、克制的个人博客主题，去除第三方前端框架依赖，使用轻量内联 SVG 图标，支持多种文章形式预览与文章内排版预设，适配 PHP 8.3。
-Version: 5.17.1
+Version: 5.18.1
 Requires at least: 6.0
 Requires PHP: 8.0
 Update URI: https://github.com/happyet/Happyet
@@ -5672,7 +5672,8 @@ html[data-theme="dark"] .site-rail .header-btn:hover {
 }
 
 .records-month.is-hidden,
-.record-card.is-hidden {
+.record-card.is-hidden,
+.works-section.is-hidden {
     display: none;
 }
 
@@ -5683,6 +5684,7 @@ html[data-theme="dark"] .site-rail .header-btn:hover {
     flex-wrap: wrap;
     gap: .5rem;
     margin-top: 1.2rem;
+    margin-bottom: 1.35rem;
     padding-bottom: 1.25rem;
     border-bottom: 1px solid var(--border-light);
 }
@@ -6319,6 +6321,22 @@ html[data-theme="dark"] .work-cover-button:hover {
     display: none;
 }
 
+.year-card-count {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 2;
+    padding: .2rem .56rem;
+    font-family: var(--font-mono);
+    font-size: .66rem;
+    line-height: 1.5;
+    color: #fff;
+    pointer-events: none;
+    background-color: rgb(24 20 20 / 60%);
+    border-radius: 999px;
+    backdrop-filter: blur(6px);
+}
+
 .year-card-body {
     position: absolute;
     right: 0;
@@ -6414,6 +6432,13 @@ html[data-theme="dark"] .year-card-media.is-placeholder {
 
     .year-card-body {
         padding: 2rem .65rem .58rem;
+    }
+
+    .year-card-count {
+        top: 8px;
+        right: 8px;
+        padding: .16rem .46rem;
+        font-size: .62rem;
     }
 
     .year-card-date {
