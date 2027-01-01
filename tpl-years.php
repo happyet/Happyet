@@ -8,6 +8,60 @@
 get_header();
 
 $happyet_years_page_id = get_the_ID();
+
+/**
+ * 读取图片原始宽高，用于瀑布流按实际比例占位，避免懒加载抖动.
+ *
+ * @param string          $url  图片地址.
+ * @param int|WP_Post|null $post 图片所在文章.
+ * @return array{0:int,1:int}|null
+ */
+function happyet_years_get_image_size( $url, $post = null ) {
+	static $cache = array();
+
+	$key = md5( $url );
+	if ( array_key_exists( $key, $cache ) ) {
+		return $cache[ $key ];
+	}
+
+	$size          = null;
+	$attachment_id = attachment_url_to_postid( $url );
+	if ( $attachment_id ) {
+		$metadata = wp_get_attachment_metadata( $attachment_id );
+		if ( ! empty( $metadata['width'] ) && ! empty( $metadata['height'] ) ) {
+			$size = array( (int) $metadata['width'], (int) $metadata['height'] );
+		}
+	}
+
+	// 外链或旧域名图片无法关联附件时，尝试读取正文 img 标签里的 width/height.
+	if ( ! $size && $post ) {
+		$post = get_post( $post );
+		if ( $post && preg_match_all( '/<img\b[^>]*>/i', (string) $post->post_content, $tags ) ) {
+			foreach ( $tags[0] as $tag ) {
+				$tag_url = '';
+				if ( preg_match( '/\bdata-src\s*=\s*["\']([^"\']+)["\']/i', $tag, $match ) ) {
+					$tag_url = trim( html_entity_decode( $match[1] ) );
+				} elseif ( preg_match( '/\bsrc\s*=\s*["\']([^"\']+)["\']/i', $tag, $match ) ) {
+					$tag_url = trim( html_entity_decode( $match[1] ) );
+				}
+				if ( $tag_url !== $url ) {
+					continue;
+				}
+				if ( preg_match( '/\bwidth\s*=\s*["\']?(\d+)/i', $tag, $width_match ) && preg_match( '/\bheight\s*=\s*["\']?(\d+)/i', $tag, $height_match ) ) {
+					$width  = (int) $width_match[1];
+					$height = (int) $height_match[1];
+					if ( $width > 0 && $height > 0 ) {
+						$size = array( $width, $height );
+					}
+				}
+				break;
+			}
+		}
+	}
+
+	$cache[ $key ] = $size;
+	return $size;
+}
 $happyet_years_posts_raw = get_theme_mod( 'happyet_years_posts', null );
 $happyet_years_category  = get_theme_mod( 'happyet_years_category', null );
 
@@ -60,6 +114,24 @@ krsort( $happyet_years_groups, SORT_NUMERIC );
 				<article id="post-<?php the_ID(); ?>" <?php post_class( 'post singlepost years-page' ); ?>>
 					<h1 class="title line-title"><?php the_title(); ?></h1>
 
+					<?php if ( $happyet_years_groups ) : ?>
+						<div class="years-summary">
+							<p>共收录 <strong><?php echo esc_html( number_format_i18n( count( $happyet_years_posts ) ) ); ?></strong> 篇文章</p>
+							<p>跨越 <strong><?php echo esc_html( number_format_i18n( count( $happyet_years_groups ) ) ); ?></strong> 个年份</p>
+						</div>
+
+						<?php if ( count( $happyet_years_groups ) > 1 ) : ?>
+							<nav class="years-nav" aria-label="<?php esc_attr_e( '年份导航', 'happyet' ); ?>">
+								<?php foreach ( $happyet_years_groups as $happyet_years_year => $happyet_years_year_posts ) : ?>
+									<a href="#year-<?php echo esc_attr( $happyet_years_year ); ?>">
+										<?php echo esc_html( $happyet_years_year ); ?>
+										<span class="years-nav-count"><?php echo esc_html( number_format_i18n( count( $happyet_years_year_posts ) ) ); ?></span>
+									</a>
+								<?php endforeach; ?>
+							</nav>
+						<?php endif; ?>
+					<?php endif; ?>
+
 					<?php if ( trim( get_the_content() ) ) : ?>
 						<div class="entry years-intro">
 							<?php the_content(); ?>
@@ -68,22 +140,6 @@ krsort( $happyet_years_groups, SORT_NUMERIC );
 
 					<?php if ( $happyet_years_groups ) : ?>
 						<section class="years-wall" aria-label="<?php esc_attr_e( '按年份展示文章图片', 'happyet' ); ?>">
-							<div class="years-summary">
-								<p>共收录 <strong><?php echo esc_html( number_format_i18n( count( $happyet_years_posts ) ) ); ?></strong> 篇文章</p>
-								<p>跨越 <strong><?php echo esc_html( number_format_i18n( count( $happyet_years_groups ) ) ); ?></strong> 个年份</p>
-							</div>
-
-							<?php if ( count( $happyet_years_groups ) > 1 ) : ?>
-								<nav class="years-nav" aria-label="<?php esc_attr_e( '年份导航', 'happyet' ); ?>">
-									<?php foreach ( $happyet_years_groups as $happyet_years_year => $happyet_years_year_posts ) : ?>
-										<a href="#year-<?php echo esc_attr( $happyet_years_year ); ?>">
-											<?php echo esc_html( $happyet_years_year ); ?>
-											<span class="years-nav-count"><?php echo esc_html( number_format_i18n( count( $happyet_years_year_posts ) ) ); ?></span>
-										</a>
-									<?php endforeach; ?>
-								</nav>
-							<?php endif; ?>
-
 							<?php foreach ( $happyet_years_groups as $happyet_years_year => $happyet_years_year_posts ) : ?>
 								<section class="years-year" id="year-<?php echo esc_attr( $happyet_years_year ); ?>">
 									<header class="years-year-head">
@@ -100,18 +156,18 @@ krsort( $happyet_years_groups, SORT_NUMERIC );
 											}
 											$happyet_years_images = happyet_get_content_images( $happyet_years_item, 1, true );
 											$happyet_years_image  = ! empty( $happyet_years_images ) ? $happyet_years_images[0] : '';
+											$happyet_years_size   = $happyet_years_image ? happyet_years_get_image_size( $happyet_years_image, $happyet_years_item ) : null;
 											?>
 											<a class="year-card" href="<?php echo esc_url( get_permalink( $happyet_years_item ) ); ?>">
-												<div class="year-card-media<?php echo $happyet_years_image ? '' : ' is-placeholder'; ?>">
+												<div class="year-card-media<?php echo $happyet_years_image ? ( $happyet_years_size ? '' : ' no-size' ) : ' is-placeholder'; ?>">
 													<?php if ( $happyet_years_image ) : ?>
-														<img src="<?php echo esc_url( $happyet_years_image ); ?>" alt="<?php echo esc_attr( $happyet_years_title ); ?>" loading="lazy" decoding="async">
-													<?php else : ?>
-														<span class="year-card-placeholder" aria-hidden="true"><?php echo happyet_icon( 'picture' ); ?></span>
+														<img src="<?php echo esc_url( $happyet_years_image ); ?>"<?php echo $happyet_years_size ? ' width="' . esc_attr( $happyet_years_size[0] ) . '" height="' . esc_attr( $happyet_years_size[1] ) . '"' : ''; ?> alt="<?php echo esc_attr( $happyet_years_title ); ?>" loading="lazy" decoding="async">
 													<?php endif; ?>
-												</div>
-												<div class="year-card-body">
-													<h3 class="year-card-title"><?php echo esc_html( $happyet_years_title ); ?></h3>
-													<time class="year-card-date" datetime="<?php echo esc_attr( get_the_date( DATE_W3C, $happyet_years_item ) ); ?>"><?php echo esc_html( get_the_date( 'm-d', $happyet_years_item ) ); ?></time>
+													<span class="year-card-placeholder" aria-hidden="true"><?php echo happyet_icon( 'picture' ); ?></span>
+													<div class="year-card-body">
+														<h3 class="year-card-title"><?php echo esc_html( $happyet_years_title ); ?></h3>
+														<time class="year-card-date" datetime="<?php echo esc_attr( get_the_date( DATE_W3C, $happyet_years_item ) ); ?>"><?php echo esc_html( get_the_date( 'm-d', $happyet_years_item ) ); ?></time>
+													</div>
 												</div>
 											</a>
 										<?php endforeach; ?>

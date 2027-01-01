@@ -12,7 +12,7 @@
     var navBar = document.querySelector('.header-nav-bar');
     var navToggle = document.getElementById('nav-toggle');
     var siteNav = document.getElementById('site-nav');
-    var searchToggle = document.getElementById('search-toggle');
+    var searchToggles = document.querySelectorAll('.js-search-toggle');
     var searchPanel = document.getElementById('header-search');
     var searchClose = document.getElementById('search-close');
     var searchInput = document.getElementById('header-s');
@@ -28,18 +28,66 @@
     }
 
     var colorSchemeMedia = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+    var colorModes = ['system', 'light', 'dark'];
+    var colorModeLabels = {
+        system: '跟随系统',
+        light: '亮色',
+        dark: '暗色'
+    };
+    var colorMode = 'system';
+    try {
+        var savedColorMode = localStorage.getItem('happyet-color-mode');
+        if (savedColorMode === 'light' || savedColorMode === 'dark' || savedColorMode === 'system') {
+            colorMode = savedColorMode;
+        }
+    } catch (e) {}
+    var colorModeToggles = document.querySelectorAll('[data-color-mode-toggle]');
+
+    function updateColorModeButtons() {
+        var currentLabel = colorModeLabels[colorMode];
+        var nextIndex = (colorModes.indexOf(colorMode) + 1) % colorModes.length;
+        var nextLabel = colorModeLabels[colorModes[nextIndex]];
+        Array.prototype.forEach.call(colorModeToggles, function (button) {
+            button.setAttribute('aria-label', '颜色模式：' + currentLabel + '，点击切换为' + nextLabel);
+            button.setAttribute('title', '颜色模式：' + currentLabel + '（点击切换）');
+        });
+    }
+
+    function applyColorMode(mode, persist) {
+        colorMode = colorModes.indexOf(mode) !== -1 ? mode : 'system';
+        root.setAttribute('data-theme-mode', colorMode);
+        var isDark = colorMode === 'dark' || (colorMode === 'system' && colorSchemeMedia && colorSchemeMedia.matches);
+        applyColorScheme(isDark);
+        updateColorModeButtons();
+        if (persist) {
+            try {
+                localStorage.setItem('happyet-color-mode', colorMode);
+            } catch (e) {}
+        }
+    }
+
+    applyColorMode(colorMode, false);
+
+    if (colorModeToggles.length) {
+        Array.prototype.forEach.call(colorModeToggles, function (button) {
+            button.addEventListener('click', function () {
+                var nextIndex = (colorModes.indexOf(colorMode) + 1) % colorModes.length;
+                applyColorMode(colorModes[nextIndex], true);
+            });
+        });
+    }
+
     if (colorSchemeMedia) {
-        applyColorScheme(colorSchemeMedia.matches);
         var onColorSchemeChange = function (event) {
-            applyColorScheme(event.matches);
+            if (colorMode === 'system') {
+                applyColorScheme(event.matches);
+            }
         };
         if (colorSchemeMedia.addEventListener) {
             colorSchemeMedia.addEventListener('change', onColorSchemeChange);
         } else if (colorSchemeMedia.addListener) {
             colorSchemeMedia.addListener(onColorSchemeChange);
         }
-    } else {
-        applyColorScheme(false);
     }
 
     function setNav(open) {
@@ -51,22 +99,27 @@
         navToggle.setAttribute('aria-label', open ? '关闭导航' : '打开导航');
     }
 
-    function setSearch(open) {
-        if (!searchPanel || !searchToggle) {
+    var lastSearchTrigger = null;
+    function setSearch(open, trigger) {
+        if (!searchPanel || !searchToggles.length) {
             return;
         }
         var wasInside = searchPanel.contains(document.activeElement);
         searchPanel.hidden = !open;
         document.body.classList.toggle('search-open', open);
-        searchToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-        searchToggle.setAttribute('aria-label', open ? '关闭搜索' : '打开搜索');
+        Array.prototype.forEach.call(searchToggles, function (toggle) {
+            toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+            toggle.setAttribute('aria-label', open ? '关闭搜索' : '打开搜索');
+        });
         if (open) {
             setNav(false);
+            lastSearchTrigger = trigger || searchToggles[0];
             if (searchInput) {
                 searchInput.focus();
             }
-        } else if (wasInside) {
-            searchToggle.focus();
+        } else if (wasInside && lastSearchTrigger) {
+            lastSearchTrigger.focus();
+            lastSearchTrigger = null;
         }
     }
 
@@ -76,11 +129,11 @@
         });
     }
 
-    if (searchToggle) {
-        searchToggle.addEventListener('click', function () {
-            setSearch(searchPanel.hidden);
+    Array.prototype.forEach.call(searchToggles, function (toggle) {
+        toggle.addEventListener('click', function () {
+            setSearch(searchPanel.hidden, toggle);
         });
-    }
+    });
 
     if (searchClose) {
         searchClose.addEventListener('click', function () {
@@ -119,15 +172,83 @@
         }
     });
 
+    var siteRail = document.getElementById('site-rail');
+    var wrapperEl = document.querySelector('.wrapper');
+    var updateRailPosition = function () {
+        if (!siteRail || !wrapperEl) {
+            return;
+        }
+        if (window.innerWidth < 992) {
+            root.style.removeProperty('--rail-right');
+            root.classList.remove('rail-inside');
+            return;
+        }
+        var viewportWidth = document.documentElement.clientWidth;
+        var wrapperRect = wrapperEl.getBoundingClientRect();
+        var outsideSpace = viewportWidth - wrapperRect.right;
+        var railWidth = 44;
+        var edgeMin = 8;
+        var railRight;
+        if (outsideSpace >= railWidth + edgeMin + 4) {
+            railRight = Math.max(edgeMin, outsideSpace - railWidth - 14);
+            root.classList.remove('rail-inside');
+        } else {
+            railRight = outsideSpace + 12;
+            root.classList.add('rail-inside');
+        }
+        root.style.setProperty('--rail-right', Math.round(railRight) + 'px');
+    };
+    updateRailPosition();
+    window.addEventListener('resize', updateRailPosition);
+    window.addEventListener('load', updateRailPosition);
+
     if (navBar) {
-        var updateStickyNav = function () {
+        var lastStuckNav = null;
+        var updateStickyNav = function (recomputeShift) {
             var desktop = window.matchMedia ? window.matchMedia('(min-width: 992px)').matches : window.innerWidth > 991;
             var stuck = desktop && window.scrollY > 0 && navBar.getBoundingClientRect().top <= 0.5;
-            navBar.classList.toggle('is-stuck', stuck);
+            if (stuck) {
+                if (recomputeShift || lastStuckNav !== true) {
+                    var siteNavEl = navBar.querySelector('.site-nav');
+                    var navMenuEl = navBar.querySelector('.nav-menu');
+                    if (siteNavEl && navMenuEl) {
+                        var siteRect = siteNavEl.getBoundingClientRect();
+                        var menuWidth = navMenuEl.offsetWidth;
+                        var naturalLeft = siteRect.left + (siteRect.width - menuWidth) / 2;
+                        var railEl = document.getElementById('site-rail');
+                        var railRect = railEl ? railEl.getBoundingClientRect() : null;
+                        var wrapperRect = wrapperEl ? wrapperEl.getBoundingClientRect() : null;
+                        var targetRight = siteRect.right;
+                        if (railRect && wrapperRect) {
+                            if (railRect.left >= wrapperRect.right - 0.5) {
+                                targetRight = wrapperRect.right - 32;
+                            } else {
+                                targetRight = railRect.left - 14;
+                            }
+                        }
+                        var targetLeft = targetRight - menuWidth;
+                        var navShift = Math.max(0, Math.round(targetLeft - naturalLeft));
+                        navBar.style.setProperty('--nav-menu-shift', navShift + 'px');
+                    }
+                }
+            } else {
+                navBar.style.setProperty('--nav-menu-shift', '0px');
+            }
+            if (stuck !== lastStuckNav) {
+                navBar.classList.toggle('is-stuck', stuck);
+                lastStuckNav = stuck;
+            }
         };
-        window.addEventListener('scroll', updateStickyNav, { passive: true });
-        window.addEventListener('resize', updateStickyNav);
-        updateStickyNav();
+        window.addEventListener('scroll', function () {
+            updateStickyNav(false);
+        }, { passive: true });
+        window.addEventListener('resize', function () {
+            updateStickyNav(true);
+        });
+        window.addEventListener('load', function () {
+            updateStickyNav(true);
+        });
+        updateStickyNav(true);
     }
 
     var mobileHeaderQuery = window.matchMedia ? window.matchMedia('(max-width: 767.98px)') : null;
@@ -162,6 +283,30 @@
             syncMobileHeaderHeight();
         });
     }
+
+    document.querySelectorAll('.year-card-media img').forEach(function (img) {
+        var media = img.closest('.year-card-media');
+        var markBroken = function () {
+            if (media) {
+                media.classList.add('is-placeholder');
+                media.classList.remove('no-size');
+            }
+        };
+        var clearFallback = function () {
+            if (media) {
+                media.classList.remove('no-size');
+            }
+        };
+        if (img.complete) {
+            if (img.naturalWidth === 0) {
+                markBroken();
+            } else {
+                clearFallback();
+            }
+        }
+        img.addEventListener('load', clearFallback);
+        img.addEventListener('error', markBroken);
+    });
 
     var backToTop = document.getElementById('back-to-top');
     if (backToTop) {

@@ -98,6 +98,12 @@
 		</div>
 	</footer>
 </div>
+<div class="site-rail" id="site-rail" role="group" aria-label="<?php esc_attr_e( '快捷操作', 'happyet' ); ?>">
+	<?php happyet_color_mode_toggle( 'rail-color-mode-toggle' ); ?>
+	<button type="button" class="header-btn search-toggle rail-search-toggle js-search-toggle" id="rail-search-toggle" aria-controls="header-search" aria-expanded="false" aria-label="<?php esc_attr_e( '打开搜索', 'happyet' ); ?>">
+		<?php echo happyet_icon( 'search' ); ?>
+	</button>
+</div>
 <button type="button" class="back-to-top" id="back-to-top" aria-label="<?php esc_attr_e( '返回顶部', 'happyet' ); ?>">
 	<?php echo happyet_icon( 'top' ); ?>
 </button>

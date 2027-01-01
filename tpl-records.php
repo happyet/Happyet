@@ -113,7 +113,7 @@ if ( $happyet_records ) {
 	krsort( $happyet_record_groups );
 }
 ?>
-<div class="content-layout <?php echo is_active_sidebar( 'sidebar-1' ) ? 'has-sidebar' : 'no-sidebar'; ?>">
+<div class="content-layout no-sidebar">
 	<div id="content">
 		<?php if ( have_posts() ) : ?>
 			<?php
@@ -232,7 +232,6 @@ if ( $happyet_records ) {
 			<?php get_template_part( 'template-parts/content', 'none' ); ?>
 		<?php endif; ?>
 	</div>
-	<?php get_sidebar(); ?>
 </div>
 <?php
 get_footer();

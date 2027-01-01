@@ -7,15 +7,21 @@
 	<script>
 		(function () {
 			var root = document.documentElement;
+			var mode = 'system';
+			try {
+				var saved = localStorage.getItem('happyet-color-mode');
+				if (saved === 'light' || saved === 'dark' || saved === 'system') {
+					mode = saved;
+				}
+			} catch (e) {}
 			var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-			root.setAttribute('data-theme', prefersDark ? 'dark' : 'light');
+			var isDark = mode === 'dark' || (mode === 'system' && prefersDark);
+			root.setAttribute('data-theme-mode', mode);
+			root.setAttribute('data-theme', isDark ? 'dark' : 'light');
 			var themeColor = document.querySelector('meta[name="theme-color"]');
 			if (themeColor) {
-				themeColor.setAttribute('content', prefersDark ? '#1c1a1d' : '#ffffff');
+				themeColor.setAttribute('content', isDark ? '#1c1a1d' : '#ffffff');
 			}
-			try {
-				localStorage.removeItem('happyet-theme');
-			} catch (e) {}
 		}());
 	</script>
 	<?php wp_head(); ?>
@@ -46,7 +52,8 @@
 						<?php echo happyet_icon( 'menu' ); ?>
 					</button>
 				<?php endif; ?>
-				<button type="button" class="header-btn search-toggle" id="search-toggle" aria-controls="header-search" aria-expanded="false" aria-label="<?php esc_attr_e( '打开搜索', 'happyet' ); ?>">
+				<?php happyet_color_mode_toggle( 'head-color-mode-toggle' ); ?>
+				<button type="button" class="header-btn search-toggle js-search-toggle" id="search-toggle" aria-controls="header-search" aria-expanded="false" aria-label="<?php esc_attr_e( '打开搜索', 'happyet' ); ?>">
 					<?php echo happyet_icon( 'search' ); ?>
 				</button>
 			</div>
@@ -90,6 +97,7 @@
 	</header>
 	<?php if ( has_nav_menu( 'topbar' ) ) : ?>
 		<div class="header-nav-bar">
+			<a class="nav-brand" href="<?php echo esc_url( home_url( '/' ) ); ?>" rel="home"><?php bloginfo( 'name' ); ?></a>
 			<nav id="site-nav" class="site-nav" aria-label="<?php esc_attr_e( '主菜单', 'happyet' ); ?>">
 				<?php
 				wp_nav_menu(

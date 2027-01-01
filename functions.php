@@ -107,6 +107,9 @@ function happyet_icon_sprite_markup() {
         <symbol id="happyet-icon-telegram" viewBox="0 0 24 24"><path d="M21.5 4.2 3 11.1l5.2 1.8 1.8 5.3 2.7-2.9 4.7 3.5 4.1-14.6Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m8.2 12.9 9.2-5.8-6.6 6.5-.3 3.1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
         <symbol id="happyet-icon-email" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m4.2 7.2 7.8 5.9 7.8-5.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
         <symbol id="happyet-icon-rss" viewBox="0 0 24 24"><circle cx="5.8" cy="18.2" r="1.6" fill="currentColor"/><path d="M4.8 11.8a7.4 7.4 0 0 1 7.4 7.4M4.8 5.4A13.8 13.8 0 0 1 18.6 19.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+        <symbol id="happyet-icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 2.8v2.1M12 19.1v2.1M2.8 12h2.1M19.1 12h2.1M5.4 5.4l1.5 1.5M17.1 17.1l1.5 1.5M18.6 5.4l-1.5 1.5M6.9 17.1l-1.5 1.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+        <symbol id="happyet-icon-moon" viewBox="0 0 24 24"><path d="M20.3 15.1A8.7 8.7 0 0 1 8.9 3.7 8.8 8.8 0 1 0 20.3 15.1Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+        <symbol id="happyet-icon-system" viewBox="0 0 24 24"><rect x="3.2" y="4.3" width="17.6" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8.5 20h7M12 16.3V20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
     </svg>
     <?php
 }
@@ -134,6 +137,25 @@ function happyet_icon( $name, $extra_class = '' ) {
     }
 
     return '<svg class="' . esc_attr( $classes ) . '" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#happyet-icon-' . esc_attr( $name ) . '"></use></svg>';
+}
+
+/**
+ * 输出亮色 / 暗色 / 跟随系统颜色模式切换按钮
+ *
+ * @param string $extra_class 附加 class.
+ */
+function happyet_color_mode_toggle( $extra_class = '' ) {
+    $classes = 'header-btn color-mode-toggle';
+    if ( $extra_class ) {
+        $classes .= ' ' . sanitize_html_class( $extra_class );
+    }
+    ?>
+    <button type="button" class="<?php echo esc_attr( $classes ); ?>" data-color-mode-toggle aria-label="<?php esc_attr_e( '切换颜色模式', 'happyet' ); ?>" title="<?php esc_attr_e( '切换颜色模式', 'happyet' ); ?>">
+        <span class="color-mode-icon color-mode-icon-light"><?php echo happyet_icon( 'sun' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- 主题内联 SVG 图标. ?></span>
+        <span class="color-mode-icon color-mode-icon-dark"><?php echo happyet_icon( 'moon' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- 主题内联 SVG 图标. ?></span>
+        <span class="color-mode-icon color-mode-icon-system"><?php echo happyet_icon( 'system' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- 主题内联 SVG 图标. ?></span>
+    </button>
+    <?php
 }
 
 /**

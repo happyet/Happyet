@@ -2,7 +2,7 @@
 Theme Name: Happyet
 Theme URI: https://lms.im/theme/wordpress-theme-happyet.html
 Description: 简洁大气、克制的个人博客主题，去除第三方前端框架依赖，使用轻量内联 SVG 图标，支持多种文章形式预览与文章内排版预设，适配 PHP 8.3。
-Version: 5.14.2
+Version: 5.17.1
 Requires at least: 6.0
 Requires PHP: 8.0
 Update URI: https://github.com/happyet/Happyet
@@ -358,11 +358,27 @@ hr {
     display: none;
 }
 
+/* 颜色模式切换按钮图标 */
+.color-mode-toggle .color-mode-icon {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+}
+
+html[data-theme-mode="light"] .color-mode-toggle .color-mode-icon-light,
+html[data-theme-mode="dark"] .color-mode-toggle .color-mode-icon-dark,
+html[data-theme-mode="system"] .color-mode-toggle .color-mode-icon-system,
+html:not([data-theme-mode]) .color-mode-toggle .color-mode-icon-system {
+    display: inline-flex;
+}
+
 /* 主导航 */
 .header-nav-bar {
     position: sticky;
     top: 0;
     z-index: 90;
+    padding: 0 2rem;
     border-top: 1px solid var(--border-light);
     border-bottom: 1px solid var(--border-muted);
     background-color: #fdfdfd;
@@ -373,8 +389,76 @@ hr {
     box-shadow: 0 10px 24px -18px rgb(45 32 30 / 38%);
 }
 
+.nav-brand {
+    position: absolute;
+    top: 50%;
+    left: 2rem;
+    display: block;
+    max-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    font-size: 1.05rem;
+    font-weight: 500;
+    line-height: 1.4;
+    letter-spacing: .08em;
+    color: var(--color-secondary);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translate(-10px, -50%);
+    transition: max-width .36s cubic-bezier(.22, .8, .24, 1), opacity .24s ease, transform .36s cubic-bezier(.22, .8, .24, 1), visibility 0s linear .36s;
+}
+
+.header-nav-bar.is-stuck .nav-brand {
+    max-width: 240px;
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translate(0, -50%);
+    transition: max-width .36s cubic-bezier(.22, .8, .24, 1), opacity .3s ease .06s, transform .36s cubic-bezier(.22, .8, .24, 1), visibility 0s;
+}
+
+.nav-brand:hover {
+    color: var(--color-primary);
+}
+
 .site-nav {
+    display: flex;
+    justify-content: center;
     margin: 0 auto;
+}
+
+.site-rail {
+    position: fixed;
+    top: 30px;
+    right: var(--rail-right, 16px);
+    z-index: 140;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 44px;
+}
+
+.site-rail .header-btn {
+    width: 44px;
+    height: 44px;
+    font-size: 1.08rem;
+    color: var(--color-muted);
+    background-color: rgb(255 255 255 / 92%);
+    border: 1px solid var(--border-muted);
+    border-radius: 50%;
+    box-shadow: var(--shadow-sm);
+    transition: color .2s, border-color .2s, background-color .2s;
+}
+
+.site-rail .header-btn:hover {
+    color: var(--color-primary);
+    border-color: var(--border-primary);
+    background-color: var(--bg-white);
+}
+
+.rail-inside .site-main {
+    padding-right: 4.5rem;
 }
 
 .nav-menu {
@@ -384,8 +468,10 @@ hr {
     flex-wrap: wrap;
     gap: .15rem;
     margin: 0;
-    padding: .4rem 2rem;
+    padding: .4rem 0;
     list-style: none;
+    transform: translateX(var(--nav-menu-shift, 0px));
+    transition: transform .36s cubic-bezier(.22, .8, .24, 1);
 }
 
 .nav-menu li {
@@ -4191,7 +4277,7 @@ body.search-open {
 
 .back-to-top {
     position: fixed;
-    right: 26px;
+    right: var(--rail-right, max(1.25rem, calc(50% - 620px + 1.25rem)));
     bottom: 26px;
     z-index: 200;
     display: inline-flex;
@@ -4236,6 +4322,10 @@ body.search-open {
         box-shadow: var(--shadow-md);
     }
 
+    .header-actions {
+        display: none;
+    }
+
     .content-layout.has-sidebar {
         grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
     }
@@ -4258,14 +4348,27 @@ body.search-open {
     }
 }
 
+@media (min-width: 992px) and (max-width: 1120px) {
+    .nav-menu > li > a {
+        padding-right: .72rem;
+        padding-left: .72rem;
+        font-size: .92rem;
+    }
+}
+
 @media (max-width: 991.98px) {
     .nav-toggle {
         display: inline-flex;
     }
 
     .header-masthead {
-        padding-right: 5rem;
-        padding-left: 5rem;
+        padding-right: 6.75rem;
+        padding-left: 6.75rem;
+    }
+
+    .nav-brand,
+    .site-rail {
+        display: none;
     }
 
     .header-actions {
@@ -4288,9 +4391,14 @@ body.search-open {
         right: 1.25rem;
     }
 
+    .header-actions .color-mode-toggle {
+        right: calc(1.25rem + 2.5rem + .35rem);
+    }
+
     .header-nav-bar {
         position: relative;
         top: auto;
+        padding: 0;
         border: 0;
         background-color: transparent;
     }
@@ -4368,7 +4476,7 @@ body.search-open {
     }
 
     .header-masthead {
-        padding: 1.75rem 3.6rem 1.25rem;
+        padding: 1.75rem 5.5rem 1.25rem;
         transition: padding-top .34s cubic-bezier(.22, .8, .24, 1), padding-bottom .34s cubic-bezier(.22, .8, .24, 1);
     }
 
@@ -4421,6 +4529,10 @@ body.search-open {
 
     .header-actions .search-toggle {
         right: .8rem;
+    }
+
+    .header-actions .color-mode-toggle {
+        right: calc(.8rem + 2.2rem + .35rem);
     }
 
     .header-btn {
@@ -4739,7 +4851,7 @@ body.search-open {
     }
 
     .back-to-top {
-        right: 16px;
+        right: .8rem;
         bottom: 16px;
     }
 }
@@ -5261,10 +5373,17 @@ html[data-theme="dark"] .footer-social-link:focus-visible {
     background-color: #2d2224;
 }
 
-html[data-theme="dark"] .back-to-top {
+html[data-theme="dark"] .back-to-top,
+html[data-theme="dark"] .site-rail .header-btn {
     background-color: rgb(28 26 30 / 92%);
     border-color: #3a343a;
     box-shadow: 0 8px 24px rgb(0 0 0 / 35%);
+}
+
+html[data-theme="dark"] .site-rail .header-btn:hover {
+    color: var(--color-primary);
+    border-color: var(--border-primary);
+    background-color: #211e22;
 }
 
 @media (max-width: 991.98px) {
@@ -5668,7 +5787,7 @@ html[data-theme="dark"] .back-to-top {
 
 .works-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 1.4rem 1rem;
 }
 
@@ -5974,6 +6093,7 @@ html[data-theme="dark"] .work-cover-button:hover {
     }
 
     .works-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 1.15rem .8rem;
     }
 }
@@ -6123,14 +6243,17 @@ html[data-theme="dark"] .work-cover-button:hover {
 }
 
 .years-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 1.25rem .95rem;
+    column-count: 3;
+    column-gap: .95rem;
 }
 
 .year-card {
     display: block;
     min-width: 0;
+    margin: 0 0 1.25rem;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    -webkit-column-break-inside: avoid;
     color: inherit;
     text-decoration: none;
 }
@@ -6146,18 +6269,20 @@ html[data-theme="dark"] .work-cover-button:hover {
     display: block;
     width: 100%;
     overflow: hidden;
-    aspect-ratio: 4 / 3;
     background-color: var(--bg-light);
     border: 1px solid var(--border-light);
     border-radius: 12px;
     transition: border-color .25s, box-shadow .25s;
 }
 
+.year-card-media.no-size {
+    min-height: 180px;
+}
+
 .year-card-media img {
     display: block;
     width: 100%;
-    height: 100%;
-    object-fit: cover;
+    height: auto;
     transition: transform .5s ease;
 }
 
@@ -6174,45 +6299,61 @@ html[data-theme="dark"] .work-cover-button:hover {
     display: flex;
     align-items: center;
     justify-content: center;
+    aspect-ratio: 4 / 3;
     color: #cbbcb8;
     font-size: 2rem;
     background: linear-gradient(145deg, #fff8f6 0%, #f4efec 100%);
 }
 
 .year-card-placeholder {
-    display: inline-flex;
+    display: none;
     align-items: center;
     justify-content: center;
 }
 
+.year-card-media.is-placeholder .year-card-placeholder {
+    display: inline-flex;
+}
+
+.year-card-media.is-placeholder img {
+    display: none;
+}
+
 .year-card-body {
-    padding: .65rem .1rem 0;
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    padding: 2.4rem .85rem .72rem;
+    pointer-events: none;
+    background: linear-gradient(to top, rgb(0 0 0 / 82%) 0%, rgb(0 0 0 / 50%) 46%, rgb(0 0 0 / 0%) 100%);
 }
 
 .year-card-title {
     display: -webkit-box;
     margin: 0;
     overflow: hidden;
-    font-size: .92rem;
+    font-size: .9rem;
     font-weight: 500;
-    line-height: 1.55;
-    color: var(--color-dark);
+    line-height: 1.5;
+    color: #fff;
+    text-shadow: 0 1px 2px rgb(0 0 0 / 45%);
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
-    transition: color .2s;
 }
 
 .year-card:hover .year-card-title {
-    color: var(--color-primary);
+    color: #fff;
 }
 
 .year-card-date {
     display: block;
-    margin-top: .28rem;
+    margin-top: .18rem;
     font-family: var(--font-mono);
     font-size: .68rem;
     line-height: 1.5;
-    color: var(--color-muted);
+    color: rgb(255 255 255 / 80%);
+    text-shadow: 0 1px 2px rgb(0 0 0 / 40%);
 }
 
 .years-empty {
@@ -6250,8 +6391,12 @@ html[data-theme="dark"] .year-card-media.is-placeholder {
 
 @media (max-width: 767.98px) {
     .years-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 1.05rem .75rem;
+        column-count: 2;
+        column-gap: .75rem;
+    }
+
+    .year-card {
+        margin-bottom: 1.05rem;
     }
 
     .years-year {
@@ -6267,6 +6412,14 @@ html[data-theme="dark"] .year-card-media.is-placeholder {
         font-size: .85rem;
     }
 
+    .year-card-body {
+        padding: 2rem .65rem .58rem;
+    }
+
+    .year-card-date {
+        font-size: .64rem;
+    }
+
     .year-card-media {
         border-radius: 10px;
     }
@@ -6274,6 +6427,6 @@ html[data-theme="dark"] .year-card-media.is-placeholder {
 
 @media (max-width: 380px) {
     .years-grid {
-        grid-template-columns: 1fr;
+        column-count: 1;
     }
 }
